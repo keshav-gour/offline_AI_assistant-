@@ -1,17 +1,17 @@
-import requests
+﻿import requests
 import json
 import time
 
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 
 MODEL = "qwen3:1.7b"
 
 
-def stream_response(question):
+def stream_response(question, model=MODEL):
 
     payload = {
-        "model": MODEL,
+        "model": model,
         "messages": [
             {
                 "role": "user",
@@ -108,7 +108,7 @@ def stream_response(question):
 
     print("\n\n--- ARC Performance Report ---")
 
-    print(f"Model: {MODEL}")
+    print(f"Model: {model}")
 
     if first_token_time is not None:
         print(f"TTFT: {first_token_time:.4f} s")
