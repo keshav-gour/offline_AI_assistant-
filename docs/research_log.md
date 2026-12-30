@@ -164,3 +164,229 @@ The optimized architecture substantially reduced local communication and resourc
 ### Limitations
 
 The experiments were conducted on a single Windows device. Some before-and-after prompts differed, and the measurements were not collected under fully controlled conditions. Cached monitoring results do not represent fresh resource collection costs. GPU-aware model selection and multilingual reliability remain under development.
+
+@'
+
+## ARC-EXP-008: Persistent Exact-Match Cache
+
+Date: 29 December 2026
+
+### Objective
+
+Evaluate persistent offline answer retrieval using SQLite
+and SHA-256 question fingerprints.
+
+### Experimental Results
+
+- Cache hits: 4
+- Cache misses: 3
+- Average hit latency: 155.557 ms
+- Median hit latency: 98.421 ms
+- Average miss latency: 0.724 ms
+- Minimum hit latency: 75.674 ms
+- Maximum hit latency: 349.713 ms
+- Database size: 12,288 bytes
+- LLM calls avoided during cache hits: 4
+- Persistence after restart: Verified
+- Git exclusion of database: Verified
+
+### Observations
+
+Exact-match retrieval successfully distinguished different
+questions and preserved the stored answer after restart.
+
+Cache hits exhibited higher latency than cache misses.
+
+A possible cause is the synchronous database transaction
+used to update the hit counter.
+
+### Limitations
+
+The experiment contains only seven manually selected queries.
+The cache contains one manually approved answer.
+
+The observed hit rate is not representative of real workloads.
+No controlled comparison against identical LLM prompts
+has yet been performed.
+
+Semantic matching and context verification are not implemented.
+
+### Next Steps
+
+- Automated cache validation
+- SQLite transaction profiling
+- Cache retrieval optimization
+- Integration with the ARC assistant
+- Semantic similarity and context verification
+
+'@ | Add-Content -Encoding utf8 docs\research_log.md
+## ARC-EXP-009: SQLite Cache Transaction Profiling
+
+Date: 29 December 2026
+
+### Objective
+
+Investigate the latency overhead of persistent cache
+retrieval and synchronous hit-counter updates.
+
+### Experimental Configuration
+
+- Database: Temporary SQLite database
+- Trials per operation: 30
+- Total measurements: 120
+- Python version: 3.11.18
+
+### Results
+
+| Operation | Average (ms) | Median (ms) |
+|-----------|--------------|-------------|
+| Complete cache hit | 4.195063 | 4.104150 |
+| Complete cache miss | 0.613793 | 0.606700 |
+| Read only | 0.149677 | 0.134950 |
+| Update and commit | 3.008927 | 2.904550 |
+
+### Automated Validation
+
+- Calculator tests: 12 passed
+- Router tests: 8 passed
+- Cache tests: 16 passed
+- Total: 36 passed
+- Execution time: 0.43 seconds
+
+### Observations
+
+Synchronous hit-counter updates contribute substantial
+overhead compared with read-only retrieval.
+
+Optional hit tracking is proposed to reduce unnecessary
+database writes during latency-sensitive cache retrieval.
+
+### Limitations
+
+The benchmark uses one stored answer and a temporary
+database. Persistent-connection measurements and complete
+cache lookups have different measurement boundaries.
+
+Results do not establish performance on large databases,
+concurrent workloads or mobile devices.
+
+
+## ARC-EXP-011: Integrated Hybrid Execution Pipeline
+
+### Objective
+
+Evaluate the integration of deterministic tools,
+approved exact-match caching, adaptive model routing
+and multilingual abstention within the ARC assistant.
+
+### Results
+
+- Total nonempty requests: 11
+- Calculator responses: 1
+- Exact-cache responses: 6
+- Local LLM responses: 3
+- Multilingual abstentions: 1
+- Cache errors: 0
+
+### Cache Performance
+
+- Average retrieval latency: 0.585167 ms
+- Average end-to-end latency: 0.629 ms
+- Minimum retrieval latency: 0.523 ms
+- Maximum retrieval latency: 0.662 ms
+
+### Deterministic Tool Performance
+
+- Question: 25 multiplied by 89
+- Answer: 2225
+- Response time: 0.403 ms
+
+### Model Residency Observation
+
+First Core request:
+- TTFT: 3.2157 seconds
+- Model load time: 3.0807 seconds
+- End-to-end time: 9.700675 seconds
+
+Repeated Core request:
+- TTFT: 0.0623 seconds
+- Model load time: 0.0175 seconds
+- End-to-end time: 7.237617 seconds
+
+Observed TTFT reduction: 98.06 percent.
+
+### Semantic Cache Motivation
+
+The question "What is machine learning?" was answered
+using the exact cache in 0.592 milliseconds.
+
+The paraphrased question "Define machine learning"
+required local LLM inference, taking 69.213482 seconds.
+
+This motivates semantic equivalence detection and
+context-aware cache validation.
+
+### Additional Observation
+
+The Nano model required 60.3042 seconds to load.
+The cause of this unusually high loading latency
+has not been established.
+
+### Limitations
+
+- Small manually selected workload.
+- Only five curated cache entries.
+- No controlled comparison between equivalent prompts.
+- Different response lengths and model residency states.
+- No formal LLM answer accuracy evaluation.
+- Repeated-prompt reuse may affect latency measurements.
+- Mobile and concurrent workloads remain untested.
+
+### Conclusion
+
+The integrated ARC assistant successfully demonstrated
+multiple execution paths and sub-millisecond retrieval
+of approved cached answers under the tested conditions.
+
+
+## ARC-EXP-012: Model-Independent Execution Verification
+
+### Objective
+
+Verify that deterministic tools and approved cached
+answers can operate without loading a language model.
+
+### Methodology
+
+All Ollama models were unloaded before starting ARC.
+Three selected questions were submitted to the assistant.
+Model residency was checked again after execution.
+
+### Results
+
+| Question | Execution Path | Latency (ms) |
+|----------|----------------|--------------|
+| What is RAM? | Exact Cache | 0.921 |
+| What is CPU? | Exact Cache | 0.433 |
+| 25 multiplied by 89 | Calculator | 0.109 |
+
+- Total requests: 3
+- Successful answers: 3
+- LLM inference calls: 0
+- Cache errors: 0
+- Loaded models before execution: 0
+- Loaded models after execution: 0
+
+### Conclusion
+
+ARC successfully answered selected questions without
+loading a language model, demonstrating the feasibility
+of model-independent execution paths.
+
+### Limitations
+
+Only three selected questions were evaluated.
+Energy consumption was not measured.
+Internet-disconnected operation was not tested.
+The results do not establish general workload performance.
+

@@ -33,3 +33,10 @@ Thumbs.db
 # Frontend
 node_modules/
 dist/
+
+# Private ARC cache data
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
